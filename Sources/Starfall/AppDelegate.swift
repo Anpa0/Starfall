@@ -109,8 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func launcherSubmitted(_ text: String) {
         launcherPanel?.orderOut(nil)
-        // Hide the HUD so it is not part of the screenshot.
-        hud?.setVisible(false)
+        // Show the HUD immediately; its own windows are excluded from the screenshot.
+        hud?.showWorking()
         Task { @MainActor in
             await runRequest(text)
         }
@@ -118,8 +118,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func runRequest(_ text: String) async {
         do {
+            print("Starfall request: \(text)")
             let image = try await ScreenCapture.captureMainDisplayJPEG()
-            hud?.showWorking()
+            print("Starfall screenshot: \(image.count) bytes")
             let client = OpenRouterClient(apiKey: config.openRouterAPIKey, model: config.model)
             let reply = try await client.reply(prompt: text, imageJPEG: image)
             let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)

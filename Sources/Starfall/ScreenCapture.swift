@@ -6,22 +6,34 @@ import ScreenCaptureKit
 import UniformTypeIdentifiers
 
 enum ScreenCaptureError: Error, LocalizedError {
+    case permissionRequired
     case noDisplay
     case encodingFailed
 
     var errorDescription: String? {
         switch self {
-        case .noDisplay: return "No display found"
-        case .encodingFailed: return "Could not encode screenshot"
+        case .permissionRequired:
+            return "Screen Recording permission needed — allow Starfall in System Settings, then relaunch"
+        case .noDisplay:
+            return "No display found"
+        case .encodingFailed:
+            return "Could not encode screenshot"
         }
     }
 }
 
 /// One-shot screenshot of the display that currently holds the main screen.
 /// Uses ScreenCaptureKit's SCScreenshotManager (macOS 14+), downscales so the
-/// longest edge is at most `maxEdge` pixels, and encodes JPEG.
+/// longest edge is at most `maxEdge` pixels, excludes Starfall's own HUD windows
+/// (so the model never sees our pill/orb), and encodes JPEG.
 enum ScreenCapture {
     static func captureMainDisplayJPEG(maxEdge: CGFloat = 1280) async throws -> Data {
+        // Trigger the macOS Screen Recording prompt on first use if needed.
+        if !CGPreflightScreenCaptureAccess() {
+            _ = CGRequestScreenCaptureAccess()
+            throw ScreenCaptureError.permissionRequired
+        }
+
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
 
         // Match the SCDisplay to NSScreen.main when possible; fall back to the first display.
@@ -31,7 +43,15 @@ enum ScreenCapture {
 
         guard let display else { throw ScreenCaptureError.noDisplay }
 
-        let filter = SCContentFilter(display: display, excludingWindows: [])
+        // Exclude our own windows (pill, orb, launcher) from the screenshot.
+        let ownBundleID = Bundle.main.bundleIdentifier
+        let ownWindows = content.windows.filter { window in
+            guard let app = window.owningApplication else { return false }
+            if let ownBundleID, app.bundleIdentifier == ownBundleID { return true }
+            return app.applicationName == "Starfall"
+        }
+
+        let filter = SCContentFilter(display: display, excludingWindows: ownWindows)
         let config = SCStreamConfiguration()
         let pixelW = CGFloat(display.width)
         let pixelH = CGFloat(display.height)
