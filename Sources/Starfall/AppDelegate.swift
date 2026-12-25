@@ -86,9 +86,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The .nonactivatingPanel style lets the panel become key without
         // activating Starfall, so the current app stays active and focused.
         launcherPanel.makeKeyAndOrderFront(nil)
+        hud?.setVisible(false)
     }
 
     private func hideLauncher() {
         launcherPanel?.orderOut(nil)
+        hud?.setVisible(true)
     }
 }

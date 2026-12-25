@@ -44,6 +44,18 @@ final class HUDController {
         runLaunchSequence()
     }
 
+    /// Shows or hides both HUD windows. The launcher field and the orb+capsule
+    /// are alternate states in Skydive: the HUD is hidden while the launcher is open.
+    func setVisible(_ visible: Bool) {
+        if visible {
+            companionPanel?.orderFrontRegardless()
+            capsulePanel?.orderFrontRegardless()
+        } else {
+            companionPanel?.orderOut(nil)
+            capsulePanel?.orderOut(nil)
+        }
+    }
+
     private func cancelTimers() {
         timers.forEach { $0.invalidate() }
         timers.removeAll()

@@ -54,21 +54,20 @@ enum Theme {
 
     // MARK: - Launcher panel
 
-    /// Launcher window: wide enough for the 360 pt field and its shadow margins.
-    static let launcherPanelSize = CGSize(width: 440, height: 76)
+    /// Launcher window: sized for the measured 223 pt field plus shadow margins.
+    static let launcherPanelSize = CGSize(width: 300, height: 84)
     /// Distance from the screen top (menu bar included) to the top edge of the launcher window.
-    /// With `launcherContentTopPadding` the field starts 36 pt below the top, slightly above
-    /// the measured 45 pt pill top so it reads as "slightly higher than the pill".
+    /// Skydive's launcher field top was measured at ~47 pt below the screen top (recording frame at 5.0 s).
     static let launcherTopInset: CGFloat = 24
-    static let launcherContentTopPadding: CGFloat = 12
-    static let launcherFieldWidth: CGFloat = 360
-    static let launcherFieldHeight: CGFloat = 30
-    static let launcherFieldCornerRadius: CGFloat = 10
+    static let launcherContentTopPadding: CGFloat = 23
+    static let launcherFieldWidth: CGFloat = 223
+    static let launcherFieldHeight: CGFloat = 26
+    static let launcherFieldCornerRadius: CGFloat = 13
     static let launcherFieldHorizontalPadding: CGFloat = 12
-    static let launcherFieldSpacing: CGFloat = 8
-    static let launcherFieldFontSize: CGFloat = 13
-    static let launcherMicSize: CGFloat = 14
-    static let launcherMicButtonSize: CGFloat = 22
+    static let launcherFieldSpacing: CGFloat = 6
+    static let launcherFieldFontSize: CGFloat = 12.5
+    static let launcherMicSize: CGFloat = 13
+    static let launcherMicButtonSize: CGFloat = 20
     static let launcherCaptionFontSize: CGFloat = 11
     static let launcherCaptionTopSpacing: CGFloat = 7
 
