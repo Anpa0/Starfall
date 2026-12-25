@@ -59,8 +59,8 @@ enum Theme {
 
     // MARK: - Agent cursor (Skydive's own pointer, independent of the system pointer)
 
-    /// Size of the visible drop-glyph cursor.
-    static let cursorGlyphSize = CGSize(width: 16, height: 19)
+    /// Size of the visible drop-glyph cursor (nudged up from 16 pt per user feedback).
+    static let cursorGlyphSize = CGSize(width: 18, height: 21)
     /// Glide durations: "fast" is the default (Skydive's Fast action pace).
     static let cursorGlideFast: Double = 0.30
     static let cursorGlideStandard: Double = 0.70
