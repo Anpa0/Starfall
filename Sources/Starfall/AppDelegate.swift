@@ -124,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let client = OpenRouterClient(apiKey: config.openRouterAPIKey, model: config.model)
             let reply = try await client.reply(prompt: text, imageJPEG: image)
             let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-            let short = trimmed.count > 110 ? String(trimmed.prefix(110)) + "…" : trimmed
+            let short = trimmed.count > 44 ? String(trimmed.prefix(44)) + "…" : trimmed
             hud?.showReply(short)
             print("Starfall reply: \(trimmed)")
         } catch {
