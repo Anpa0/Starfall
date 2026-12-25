@@ -87,10 +87,10 @@ struct BlossomView: View {
                 .fill(
                     LinearGradient(
                         stops: [
-                            .init(color: Color(hex: 0xD6ECFF), location: 0.0),
-                            .init(color: Color(hex: 0xA6CDF7), location: 0.35),
-                            .init(color: Color(hex: 0x6E9FE9), location: 0.70),
-                            .init(color: Color(hex: 0x4C7FD8), location: 1.0)
+                            .init(color: Color(hex: 0xC2DCFF), location: 0.0),
+                            .init(color: Color(hex: 0x8CB4EF), location: 0.35),
+                            .init(color: Color(hex: 0x6393E2), location: 0.70),
+                            .init(color: Color(hex: 0x4A79CD), location: 1.0)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -112,7 +112,7 @@ struct BlossomView: View {
 
             // White rim, as in the icon and the HUD capture.
             SkydiveCloudShape()
-                .stroke(Color.white.opacity(0.92), lineWidth: 1.3)
+                .stroke(Color.white.opacity(0.88), lineWidth: 1.1)
         }
         .frame(width: Theme.orbSize, height: Theme.orbSize)
     }
