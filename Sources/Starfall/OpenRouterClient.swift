@@ -46,6 +46,7 @@ struct OpenRouterClient {
     - Read the screenshot carefully and estimate the target's normalized position precisely.
     - Reply with commands only — no explanations, no markdown, no bullet points.
     - Issue at most two commands per reply, then stop. The screen is captured again after every turn; verify the result in the next screenshot before continuing.
+    - Continue from the current state of the screen — never redo a step that is already done (for example, do not press Clear again if the display is already empty).
     - Only reply "done TEXT" when the screenshot already shows the task is complete — never in the same reply as other commands.
     - Do not enter passwords or make payments.
     """
