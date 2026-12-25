@@ -45,7 +45,8 @@ struct OpenRouterClient {
     Rules:
     - Read the screenshot carefully and find the exact pixel position of the target.
     - Reply with commands only — no explanations, no markdown, no bullet points.
-    - Prefer one to three commands per turn; the screen is captured again after every turn, so you can verify each result.
+    - Issue at most two commands per reply, then stop. The screen is captured again after every turn; verify the result in the next screenshot before continuing.
+    - Only reply "done TEXT" when the screenshot already shows the task is complete — never in the same reply as other commands.
     - Do not enter passwords or make payments.
     """
 
