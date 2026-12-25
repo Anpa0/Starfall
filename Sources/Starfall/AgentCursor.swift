@@ -16,7 +16,7 @@ final class AgentCursor {
     /// Resting place: the centre of the blossom orb.
     var home: CGPoint = .zero
 
-    private static let padding: CGFloat = 6
+    private static let padding: CGFloat = 10
 
     private init() {}
 
@@ -110,14 +110,14 @@ struct AgentCursorView: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Theme.blossomGlow.opacity(0.45), Theme.blossomGlow.opacity(0.0)],
+                        colors: [Theme.blossomGlow.opacity(0.40), Theme.blossomGlow.opacity(0.0)],
                         center: .center,
                         startRadius: 2,
-                        endRadius: 22
+                        endRadius: 15
                     )
                 )
-                .frame(width: 48, height: 48)
-                .blur(radius: 5)
+                .frame(width: 30, height: 30)
+                .blur(radius: 4)
 
             SkydiveGlyphShape()
                 .fill(Theme.blossomDrop)
@@ -127,8 +127,8 @@ struct AgentCursorView: View {
         .frame(width: Theme.cursorGlyphSize.width, height: Theme.cursorGlyphSize.height)
         .shadow(color: .black.opacity(0.30), radius: 2, x: 0, y: 1)
         .frame(
-            width: Theme.cursorGlyphSize.width + 12,
-            height: Theme.cursorGlyphSize.height + 12
+            width: Theme.cursorGlyphSize.width + 20,
+            height: Theme.cursorGlyphSize.height + 20
         )
     }
 }
