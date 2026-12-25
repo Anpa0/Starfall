@@ -52,6 +52,38 @@ enum Theme {
     static let stopDotSize: CGFloat = 14
     static let stopDotGlyph = Color(hex: 0x151517)
 
+    // MARK: - Launcher panel
+
+    /// Launcher window: wide enough for the 360 pt field and its shadow margins.
+    static let launcherPanelSize = CGSize(width: 440, height: 76)
+    /// Distance from the screen top (menu bar included) to the top edge of the launcher window.
+    /// With `launcherContentTopPadding` the field starts 36 pt below the top, slightly above
+    /// the measured 45 pt pill top so it reads as "slightly higher than the pill".
+    static let launcherTopInset: CGFloat = 24
+    static let launcherContentTopPadding: CGFloat = 12
+    static let launcherFieldWidth: CGFloat = 360
+    static let launcherFieldHeight: CGFloat = 30
+    static let launcherFieldCornerRadius: CGFloat = 10
+    static let launcherFieldHorizontalPadding: CGFloat = 12
+    static let launcherFieldSpacing: CGFloat = 8
+    static let launcherFieldFontSize: CGFloat = 13
+    static let launcherMicSize: CGFloat = 14
+    static let launcherMicButtonSize: CGFloat = 22
+    static let launcherCaptionFontSize: CGFloat = 11
+    static let launcherCaptionTopSpacing: CGFloat = 7
+
+    static let launcherBackground = Color(hex: 0x1B1B1E, opacity: 0.96)
+    static let launcherRim = Color.white.opacity(0.10)
+    static let launcherRimWidth: CGFloat = 0.5
+    static let launcherText = Color(hex: 0xF2F2F5)
+    static let launcherPlaceholder = Color(hex: 0x8A8A90)
+    static let launcherIcon = Color(hex: 0xB9B9BF)
+    static let launcherCaption = Color(hex: 0x77777D)
+    static let launcherShadow = Color.black.opacity(0.35)
+    static let launcherShadowRadius: CGFloat = 10
+    static let launcherShadowX: CGFloat = 0
+    static let launcherShadowY: CGFloat = 2
+
     // MARK: - Motion
 
     static let spinnerPeriod: Double = 0.9
