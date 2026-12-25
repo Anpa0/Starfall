@@ -44,9 +44,15 @@ final class HUDController {
         runLaunchSequence()
     }
 
+    private func cancelTimers() {
+        timers.forEach { $0.invalidate() }
+        timers.removeAll()
+    }
+
     /// Mirrors Skydive's observed launch sequence:
     /// "Starting voice…" + spinner -> "Connecting…" + stop dot -> "Listening".
     private func runLaunchSequence() {
+        cancelTimers()
         let t1 = Timer.scheduledTimer(withTimeInterval: Theme.startingVoiceDuration, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }

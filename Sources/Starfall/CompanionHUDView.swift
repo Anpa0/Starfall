@@ -59,8 +59,8 @@ struct BlossomView: View {
 
             DropGlyph()
                 .fill(Theme.blossomDrop)
-                .frame(width: 14, height: 16)
-                .offset(y: 1)
+                .frame(width: 16, height: 19)
+                .offset(y: 0.5)
         }
         .frame(width: Theme.orbSize, height: Theme.orbSize)
         .shadow(color: Theme.blossomMid.opacity(0.35), radius: 10, x: 0, y: 0)
@@ -75,7 +75,7 @@ struct DropGlyph: Shape {
         let h = rect.height
         path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
         path.addCurve(
-            to: CGPoint(x: rect.minX, y: rect.midY + h * 0.05),
+            to: CGPoint(x: rect.minX, y: rect.midY),
             control1: CGPoint(x: rect.midX - w * 0.30, y: rect.maxY - h * 0.35),
             control2: CGPoint(x: rect.minX, y: rect.maxY - h * 0.45)
         )

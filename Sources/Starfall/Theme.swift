@@ -42,10 +42,10 @@ enum Theme {
     /// Distance from the top of the companion window to the top of the orb.
     static let orbTopInset: CGFloat = 19
 
-    static let blossomLight = Color(hex: 0x8FBCEC)
-    static let blossomMid = Color(hex: 0x5E93D8)
-    static let blossomDeep = Color(hex: 0x3E6FB5)
-    static let blossomDrop = Color(hex: 0x1C2A46)
+    static let blossomLight = Color(hex: 0x7FAEE6)
+    static let blossomMid = Color(hex: 0x4F86D0)
+    static let blossomDeep = Color(hex: 0x33619F)
+    static let blossomDrop = Color(hex: 0x1A2742)
 
     // MARK: - Stop dot
 

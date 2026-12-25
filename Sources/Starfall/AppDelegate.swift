@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let menu = NSMenu()
         let quit = NSMenuItem(title: "Quit Starfall", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.target = NSApp
         menu.addItem(quit)
         item.menu = menu
         statusItem = item
