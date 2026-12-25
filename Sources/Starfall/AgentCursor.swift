@@ -91,7 +91,7 @@ final class AgentCursor {
         guard isVisible else { return }
         let p = ensurePanel()
         let target = windowOrigin(for: point)
-        NSAnimationContext.runAnimationGroup { context in
+        await NSAnimationContext.runAnimationGroup { context in
             context.duration = duration
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             p.animator().setFrameOrigin(target)
