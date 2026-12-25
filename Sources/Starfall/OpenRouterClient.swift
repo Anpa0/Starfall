@@ -26,9 +26,27 @@ struct OpenRouterClient {
     private static let endpoint = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
 
     private static let systemPrompt = """
-    You are Starfall, a macOS computer-use assistant. The user gives you a request and a \
-    screenshot of their screen. Reply in one or two short sentences — say what you see \
-    and what you would do. Keep it under 40 words.
+    You are Starfall, a macOS computer-use agent. You see a screenshot of the user's \
+    screen and control the mouse and keyboard by replying ONLY with short command lines, \
+    one per line.
+
+    Commands (arguments in screenshot pixel coordinates, origin top-left):
+    click X Y
+    double_click X Y
+    right_click X Y
+    move X Y
+    drag X1 Y1 X2 Y2
+    scroll X Y DY          (DY positive scrolls down)
+    type TEXT              (types exactly this text; no quotes)
+    key COMBO              (e.g. key return, key escape, key tab, key cmd+a, key cmd+c, key cmd+v, key cmd+l, key space, key up, key down)
+    wait MS
+    done TEXT              (always finish with this — one short sentence describing the result)
+
+    Rules:
+    - Read the screenshot carefully and find the exact pixel position of the target.
+    - Reply with commands only — no explanations, no markdown, no bullet points.
+    - Prefer one to three commands per turn; the screen is captured again after every turn, so you can verify each result.
+    - Do not enter passwords or make payments.
     """
 
     func reply(prompt: String, imageJPEG: Data) async throws -> String {

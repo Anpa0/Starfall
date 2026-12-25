@@ -60,11 +60,16 @@ final class HUDController {
 
     /// Task submitted: spinner + "Working…" while the model thinks.
     func showWorking() {
+        showStatus("Working…", spinner: true)
+    }
+
+    /// Generic status shown in the capsule (e.g. "Clicking…", "Working…").
+    func showStatus(_ text: String, spinner: Bool) {
         guard hasShown else { return }
         cancelTimers()
-        model.status = "Working…"
-        model.showsSpinner = true
-        model.showsStopDot = false
+        model.status = text
+        model.showsSpinner = spinner
+        model.showsStopDot = !spinner
         setVisible(true)
     }
 

@@ -112,24 +112,83 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Show the HUD immediately; its own windows are excluded from the screenshot.
         hud?.showWorking()
         Task { @MainActor in
-            await runRequest(text)
+            await runAgentLoop(task: text)
         }
     }
 
-    private func runRequest(_ text: String) async {
-        do {
-            print("Starfall request: \(text)")
-            let image = try await ScreenCapture.captureMainDisplayJPEG()
-            print("Starfall screenshot: \(image.count) bytes")
-            let client = OpenRouterClient(apiKey: config.openRouterAPIKey, model: config.model)
-            let reply = try await client.reply(prompt: text, imageJPEG: image)
-            let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-            let short = trimmed.count > 44 ? String(trimmed.prefix(44)) + "…" : trimmed
-            hud?.showReply(short)
-            print("Starfall reply: \(trimmed)")
-        } catch {
-            hud?.showReply("Error: \(error.localizedDescription)")
-            print("Starfall error: \(error.localizedDescription)")
+    private static let maxSteps = 8
+    private static let stepPauseNanos: UInt64 = 250_000_000
+
+    private func short(_ text: String) -> String {
+        text.count > 44 ? String(text.prefix(44)) + "…" : text
+    }
+
+    /// The agent loop: screenshot -> model reply (commands) -> execute -> repeat
+    /// until the model replies `done` (or the step budget runs out).
+    private func runAgentLoop(task: String) async {
+        let client = OpenRouterClient(apiKey: config.openRouterAPIKey, model: config.model)
+        var history: [String] = []
+
+        if !InputExecutor.isTrusted(prompt: true) {
+            print("Starfall: Accessibility permission not granted yet — request prompt shown")
         }
+
+        print("Starfall task: \(task)")
+
+        for step in 1...Self.maxSteps {
+            do {
+                let shot = try await ScreenCapture.captureMainDisplay()
+                print("Starfall step \(step): screenshot \(shot.width)x\(shot.height) \(shot.jpeg.count) bytes")
+
+                let prompt = AgentPrompt.userPrompt(
+                    task: task, history: history, width: shot.width, height: shot.height
+                )
+                let reply = try await client.reply(prompt: prompt, imageJPEG: shot.jpeg)
+                let trimmedReply = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+                print("Starfall step \(step) reply:\n\(trimmedReply)")
+
+                let commands = CommandDSL.parse(trimmedReply)
+                history.append("Step \(step): you replied:\n\(trimmedReply)")
+
+                if commands.isEmpty {
+                    // No parsable commands — show the model's words and stop.
+                    hud?.showReply(short(trimmedReply))
+                    print("Starfall: no commands parsed; stopping")
+                    return
+                }
+
+                var doneText: String?
+                for command in commands {
+                    if case .done(let text) = command {
+                        doneText = text
+                        break
+                    }
+                    hud?.showStatus(command.statusLabel, spinner: false)
+                    do {
+                        try await InputExecutor.execute(command, imageWidth: shot.width, imageHeight: shot.height)
+                    } catch {
+                        print("Starfall command failed (\(command)): \(error.localizedDescription)")
+                        if case InputError.accessibilityPermissionRequired = error {
+                            hud?.showReply(short("Error: \(error.localizedDescription)"))
+                            return
+                        }
+                    }
+                    try? await Task.sleep(nanoseconds: Self.stepPauseNanos)
+                }
+
+                if let doneText {
+                    hud?.showReply(short(doneText))
+                    print("Starfall done: \(doneText)")
+                    return
+                }
+            } catch {
+                hud?.showReply(short("Error: \(error.localizedDescription)"))
+                print("Starfall error: \(error.localizedDescription)")
+                return
+            }
+        }
+
+        hud?.showReply("Stopped after \(Self.maxSteps) steps")
+        print("Starfall: step budget exhausted")
     }
 }

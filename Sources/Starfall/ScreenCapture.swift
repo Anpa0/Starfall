@@ -22,12 +22,18 @@ enum ScreenCaptureError: Error, LocalizedError {
     }
 }
 
+struct Screenshot {
+    let jpeg: Data
+    let width: Int
+    let height: Int
+}
+
 /// One-shot screenshot of the display that currently holds the main screen.
 /// Uses ScreenCaptureKit's SCScreenshotManager (macOS 14+), downscales so the
 /// longest edge is at most `maxEdge` pixels, excludes Starfall's own HUD windows
 /// (so the model never sees our pill/orb), and encodes JPEG.
 enum ScreenCapture {
-    static func captureMainDisplayJPEG(maxEdge: CGFloat = 1280) async throws -> Data {
+    static func captureMainDisplay(maxEdge: CGFloat = 1280) async throws -> Screenshot {
         // Trigger the macOS Screen Recording prompt on first use if needed.
         if !CGPreflightScreenCaptureAccess() {
             _ = CGRequestScreenCaptureAccess()
@@ -61,7 +67,8 @@ enum ScreenCapture {
         config.showsCursor = false
 
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-        return try encodeJPEG(image, quality: 0.78)
+        let jpeg = try encodeJPEG(image, quality: 0.78)
+        return Screenshot(jpeg: jpeg, width: image.width, height: image.height)
     }
 
     private static func encodeJPEG(_ image: CGImage, quality: Double) throws -> Data {
