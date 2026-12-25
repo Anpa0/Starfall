@@ -10,7 +10,11 @@ final class LauncherPanel: NSPanel {
 
     let model = LauncherModel()
 
-    init(onSubmit: @escaping (String) -> Void, frame: NSRect = NSRect(origin: .zero, size: Theme.launcherPanelSize)) {
+    init(
+        onSubmit: @escaping (String) -> Void,
+        onMic: @escaping () -> Void = {},
+        frame: NSRect = NSRect(origin: .zero, size: Theme.launcherPanelSize)
+    ) {
         super.init(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -28,7 +32,7 @@ final class LauncherPanel: NSPanel {
         ignoresMouseEvents = false
         isReleasedWhenClosed = false
         contentView = NSHostingView(
-            rootView: LauncherView(model: model, onSubmit: onSubmit)
+            rootView: LauncherView(model: model, onSubmit: onSubmit, onMic: onMic)
                 .environment(\.colorScheme, .dark)
         )
     }

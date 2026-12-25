@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var escapeGlobalMonitor: Any?
     private var lastEscapeTime: TimeInterval = 0
     private var taskHandle: Task<Void, Never>?
+    private var voice: PushToTalkTranscriber?
     private let config = StarfallConfig.load()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -34,6 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let question = args[i + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
                 self?.launcherSubmitted(question)
+            }
+        }
+        if let i = args.firstIndex(of: "--voice-say"), i + 1 < args.count {
+            let spoken = args[i + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                self?.runVoiceSayTest(spoken)
             }
         }
     }
@@ -64,16 +71,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
-    // MARK: - Launcher
+    // MARK: - Launcher & voice
 
     private func setupLauncher() {
-        launcherPanel = LauncherPanel(onSubmit: { [weak self] text in
-            self?.launcherSubmitted(text)
-        })
+        launcherPanel = LauncherPanel(
+            onSubmit: { [weak self] text in
+                self?.launcherSubmitted(text)
+            },
+            onMic: { [weak self] in
+                self?.toggleVoice()
+            }
+        )
 
-        hotKeyManager = HotKeyManager(onHotKey: { [weak self] in
-            self?.toggleLauncher()
-        })
+        setupVoice()
+
+        hotKeyManager = HotKeyManager(
+            onHotKey: { [weak self] in
+                self?.hotKeyPressed()
+            },
+            onHotKeyReleased: { [weak self] in
+                self?.hotKeyReleased()
+            }
+        )
 
         // Local monitor: Esc hides the launcher when it is visible.
         escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -96,6 +115,100 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func setupVoice() {
+        let transcriber = PushToTalkTranscriber(
+            onPartial: { [weak self] text in
+                guard let self else { return }
+                self.launcherPanel?.model.isListening = true
+                self.launcherPanel?.model.text = text
+            },
+            onFinal: { [weak self] text in
+                guard let self else { return }
+                self.launcherPanel?.model.isListening = false
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { return }
+                self.launcherPanel?.model.text = trimmed
+                self.launcherSubmitted(trimmed)
+            },
+            onError: { [weak self] error in
+                self?.launcherPanel?.model.isListening = false
+                print("Starfall voice error: \(error.localizedDescription)")
+            }
+        )
+        voice = transcriber
+        Task { @MainActor in
+            do {
+                try await transcriber.prepare()
+            } catch {
+                print("Starfall voice prepare failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func hotKeyPressed() {
+        if launcherPanel?.isVisible != true {
+            showLauncher()
+        }
+        startVoice()
+    }
+
+    private func hotKeyReleased() {
+        stopVoice()
+    }
+
+    private func toggleVoice() {
+        if voice?.isRunning == true {
+            stopVoice()
+        } else {
+            if launcherPanel?.isVisible != true {
+                showLauncher()
+            }
+            startVoice()
+        }
+    }
+
+    private func startVoice() {
+        guard let voice else { return }
+        launcherPanel?.model.isListening = true
+        Task { @MainActor in
+            do {
+                try await voice.start()
+            } catch {
+                self.launcherPanel?.model.isListening = false
+                print("Starfall voice start failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func stopVoice() {
+        guard let voice, voice.isRunning else { return }
+        Task { @MainActor in
+            do {
+                try await voice.stop()
+            } catch {
+                self.launcherPanel?.model.isListening = false
+                print("Starfall voice stop failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Debug hook: open the launcher, start listening, play `say` through the
+    /// speakers, then stop listening — exercises mic capture + STT + the agent.
+    private func runVoiceSayTest(_ text: String) {
+        Task { @MainActor in
+            showLauncher()
+            startVoice()
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+            process.arguments = [text]
+            try? process.run()
+            process.waitUntilExit()
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            stopVoice()
+        }
+    }
+
     private func handleGlobalEscape() {
         let now = ProcessInfo.processInfo.systemUptime
         if now - lastEscapeTime < 1.0 {
@@ -105,15 +218,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         } else {
             lastEscapeTime = now
-        }
-    }
-
-    private func toggleLauncher() {
-        guard let launcherPanel else { return }
-        if launcherPanel.isVisible {
-            hideLauncher()
-        } else {
-            showLauncher()
         }
     }
 
@@ -139,6 +243,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func hideLauncher() {
+        if let voice, voice.isRunning {
+            launcherPanel?.model.isListening = false
+            Task { @MainActor in await voice.cancel() }
+        }
         launcherPanel?.orderOut(nil)
         hud?.setLauncherMode(false)
     }
@@ -157,6 +265,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func launcherSubmitted(_ text: String) {
+        if let voice, voice.isRunning {
+            launcherPanel?.model.isListening = false
+            Task { @MainActor in await voice.cancel() }
+        }
         launcherPanel?.orderOut(nil)
         // Show the HUD immediately; its own windows are excluded from the screenshot.
         hud?.showWorking()

@@ -1,11 +1,14 @@
 import Carbon.HIToolbox
 
-/// Registers a single system-wide hotkey via Carbon and invokes `onHotKey`
-/// on the main thread when it is pressed. Default: Control+Shift+Space
-/// (same default shortcut Skydive uses).
+/// Registers a single system-wide hotkey via Carbon and invokes `onHotKey` /
+/// `onHotKeyReleased` on the main thread when it is pressed / released.
+/// Default: Control+Shift+Space (same default shortcut Skydive uses).
 final class HotKeyManager {
     /// Called on the main thread each time the registered hotkey is pressed.
     var onHotKey: (@MainActor () -> Void)?
+    /// Called on the main thread each time the registered hotkey is released
+    /// (for push-to-talk: hold to listen, release to stop).
+    var onHotKeyReleased: (@MainActor () -> Void)?
 
     private let keyCode: UInt32
     private let modifiers: UInt32
@@ -20,11 +23,13 @@ final class HotKeyManager {
     init(
         keyCode: UInt32 = UInt32(kVK_Space), // 49 (Space)
         modifiers: UInt32 = UInt32(controlKey | shiftKey), // Control+Shift+Space
-        onHotKey: (@MainActor () -> Void)? = nil
+        onHotKey: (@MainActor () -> Void)? = nil,
+        onHotKeyReleased: (@MainActor () -> Void)? = nil
     ) {
         self.keyCode = keyCode
         self.modifiers = modifiers
         self.onHotKey = onHotKey
+        self.onHotKeyReleased = onHotKeyReleased
         self.hotKeyID = EventHotKeyID(signature: Self.signature, id: 1)
         register()
     }
@@ -39,15 +44,15 @@ final class HotKeyManager {
     func register() -> Bool {
         guard !isRegistered else { return true }
 
-        var eventType = EventTypeSpec(
-            eventClass: OSType(kEventClassKeyboard),
-            eventKind: UInt32(kEventHotKeyPressed)
-        )
+        var eventTypes = [
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))
+        ]
         let installStatus = InstallEventHandler(
             GetApplicationEventTarget(),
             hotKeyEventHandler,
-            1,
-            &eventType,
+            eventTypes.count,
+            &eventTypes,
             Unmanaged.passUnretained(self).toOpaque(),
             &eventHandlerRef
         )
@@ -93,9 +98,13 @@ final class HotKeyManager {
     }
 
     @MainActor
-    fileprivate func handleHotKey(signature: OSType, id: UInt32) -> Bool {
+    fileprivate func handleHotKey(signature: OSType, id: UInt32, released: Bool) -> Bool {
         guard signature == Self.signature, id == hotKeyID.id else { return false }
-        onHotKey?()
+        if released {
+            onHotKeyReleased?()
+        } else {
+            onHotKey?()
+        }
         return true
     }
 }
@@ -125,9 +134,10 @@ private func hotKeyEventHandler(
     )
     guard status == noErr else { return status }
 
+    let released = GetEventKind(event) == UInt32(kEventHotKeyReleased)
     let manager = Unmanaged<HotKeyManager>.fromOpaque(userData).takeUnretainedValue()
     let handled = MainActor.assumeIsolated {
-        manager.handleHotKey(signature: pressedID.signature, id: pressedID.id)
+        manager.handleHotKey(signature: pressedID.signature, id: pressedID.id, released: released)
     }
     return handled ? noErr : OSStatus(eventNotHandledErr)
 }

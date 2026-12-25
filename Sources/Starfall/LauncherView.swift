@@ -5,6 +5,8 @@ final class LauncherModel: ObservableObject {
     @Published var text: String = ""
     /// Incremented each time the panel is shown so the text field re-focuses.
     @Published var openCount: Int = 0
+    /// True while push-to-talk is capturing / transcribing.
+    @Published var isListening: Bool = false
 }
 
 /// Top-center "Control computer" field shown by the global hotkey.
@@ -20,9 +22,9 @@ struct LauncherView: View {
             field
                 .padding(.top, Theme.launcherContentTopPadding)
 
-            Text("Weekly limit · 8% left")
+            Text(model.isListening ? "Listening… release to send" : "Weekly limit · 8% left")
                 .font(.system(size: Theme.launcherCaptionFontSize, weight: .regular))
-                .foregroundStyle(Theme.launcherCaption)
+                .foregroundStyle(model.isListening ? Theme.launcherListening : Theme.launcherCaption)
                 .padding(.top, Theme.launcherCaptionTopSpacing)
                 .fixedSize()
 
@@ -43,7 +45,7 @@ struct LauncherView: View {
         HStack(spacing: Theme.launcherFieldSpacing) {
             ZStack(alignment: .leading) {
                 if model.text.isEmpty {
-                    Text("Control computer")
+                    Text(model.isListening ? "Listening…" : "Control computer")
                         .font(.system(size: Theme.launcherFieldFontSize, weight: .regular))
                         .foregroundStyle(Theme.launcherPlaceholder)
                         .allowsHitTesting(false)
@@ -61,9 +63,9 @@ struct LauncherView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(action: onMic) {
-                Image(systemName: "mic.fill")
+                Image(systemName: model.isListening ? "waveform" : "mic.fill")
                     .font(.system(size: Theme.launcherMicSize, weight: .medium))
-                    .foregroundStyle(Theme.launcherIcon)
+                    .foregroundStyle(model.isListening ? Theme.launcherListening : Theme.launcherIcon)
                     .frame(width: Theme.launcherMicButtonSize, height: Theme.launcherMicButtonSize)
                     .contentShape(Rectangle())
             }

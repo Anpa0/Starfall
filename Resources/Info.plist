@@ -17,12 +17,16 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>14.0</string>
+	<string>26.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Starfall listens to your voice while you hold the shortcut to talk (on-device speech recognition).</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Starfall transcribes your voice on-device to fill the request field.</string>
 </dict>
 </plist>

@@ -104,6 +104,8 @@ enum Theme {
     static let launcherText = Color(hex: 0xF2F2F5)
     static let launcherPlaceholder = Color(hex: 0x8A8A90)
     static let launcherIcon = Color(hex: 0xB9B9BF)
+    /// Accent while listening (mic icon, "Listening…" caption).
+    static let launcherListening = Color(hex: 0xFF6B5A)
     static let launcherCaption = Color(hex: 0x77777D)
     static let launcherShadow = Color.black.opacity(0.35)
     static let launcherShadowRadius: CGFloat = 10
