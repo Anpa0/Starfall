@@ -70,14 +70,19 @@ enum InputExecutor {
             let start = point(x: x1, y: y1)
             let end = point(x: x2, y: y2)
             await AgentCursor.shared.glide(to: start)
+            let savedPointer = CGEvent(source: nil)?.location
             await drag(from: start, to: end)
+            if let savedPointer { CGWarpMouseCursorPosition(savedPointer) }
             AgentCursor.shared.jump(to: end)
 
         case .scroll(let x, let y, let dy):
             if let x, let y {
-                await AgentCursor.shared.glide(to: point(x: x, y: y))
+                let p = point(x: x, y: y)
+                await AgentCursor.shared.glide(to: p)
+                scrollBy(dy, at: p)
+            } else {
+                scrollBy(dy, at: nil)
             }
-            scrollBy(dy)
 
         case .type(let text):
             await typeText(text)
@@ -138,41 +143,28 @@ enum InputExecutor {
         let upType: CGEventType = right ? .rightMouseUp : .leftMouseUp
         let button: CGMouseButton = right ? .right : .left
 
-        // Preferred: post the click directly into the target app's event stream.
-        // It lands at the location without warping the user's system pointer —
-        // only Starfall's own visible cursor travels. The window-number fields
-        // tell AppKit which window the event belongs to.
-        if let target = windowTarget(at: p) {
-            for i in 1...max(1, count) {
-                if let down = CGEvent(mouseEventSource: source, mouseType: downType, mouseCursorPosition: p, mouseButton: button),
-                   let up = CGEvent(mouseEventSource: source, mouseType: upType, mouseCursorPosition: p, mouseButton: button) {
-                    for event in [down, up] {
-                        event.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-                        event.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(target.windowNumber))
-                        event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(target.windowNumber))
-                    }
-                    down.postToPid(target.pid)
-                    try? await Task.sleep(nanoseconds: 20_000_000)
-                    up.postToPid(target.pid)
-                    try? await Task.sleep(nanoseconds: 60_000_000)
-                }
-            }
-            return
-        }
-
-        // Fallback (no window under the point): global events; the system
-        // pointer moves to the location.
+        // Click through the global event stream (the only method every app
+        // honours), but warp the user's pointer back to where it was right
+        // after: their arrow appears parked while Starfall's own visible
+        // cursor is what travels to the target.
+        let savedPointer = CGEvent(source: nil)?.location
         await moveMouse(to: p)
+
         for i in 1...max(1, count) {
             if let down = CGEvent(mouseEventSource: source, mouseType: downType, mouseCursorPosition: p, mouseButton: button),
                let up = CGEvent(mouseEventSource: source, mouseType: upType, mouseCursorPosition: p, mouseButton: button) {
                 down.setIntegerValueField(.mouseEventClickState, value: Int64(i))
                 up.setIntegerValueField(.mouseEventClickState, value: Int64(i))
                 down.post(tap: .cghidEventTap)
-                try? await Task.sleep(nanoseconds: 20_000_000)
+                try? await Task.sleep(nanoseconds: 15_000_000)
                 up.post(tap: .cghidEventTap)
-                try? await Task.sleep(nanoseconds: 60_000_000)
+                if i < count { try? await Task.sleep(nanoseconds: 15_000_000) }
             }
+        }
+        try? await Task.sleep(nanoseconds: 25_000_000)
+
+        if let savedPointer {
+            CGWarpMouseCursorPosition(savedPointer)
         }
     }
 
@@ -197,9 +189,10 @@ enum InputExecutor {
         try? await Task.sleep(nanoseconds: 60_000_000)
     }
 
-    private static func scrollBy(_ dy: Double) {
+    private static func scrollBy(_ dy: Double, at point: CGPoint?) {
         // CGEvent wheel1 positive scrolls content down; our DSL says positive DY = down.
         if let e = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 1, wheel1: Int32(-dy), wheel2: 0, wheel3: 0) {
+            if let point { e.location = point }
             e.post(tap: .cghidEventTap)
         }
     }

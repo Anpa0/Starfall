@@ -76,15 +76,17 @@ enum Theme {
 
     // MARK: - Launcher panel
 
-    /// Launcher window: sized for the measured 223 pt field plus shadow margins.
-    static let launcherPanelSize = CGSize(width: 300, height: 84)
+    /// Launcher window: sized for the glass field plus shadow margins.
+    /// The Skydive capture's glass bar runs wider than 180 pt (the crop cuts its
+    /// text), so the field is wide enough for the full "Control computer" prompt.
+    static let launcherPanelSize = CGSize(width: 440, height: 84)
     /// Distance from the screen top (menu bar included) to the top edge of the launcher window.
-    /// Skydive's launcher field top was measured at ~47 pt below the screen top (recording frame at 5.0 s).
-    static let launcherTopInset: CGFloat = 24
+    /// Skydive's launcher field top was measured at ~45 pt below the screen top.
+    static let launcherTopInset: CGFloat = 22
     static let launcherContentTopPadding: CGFloat = 23
-    static let launcherFieldWidth: CGFloat = 223
-    static let launcherFieldHeight: CGFloat = 26
-    static let launcherFieldCornerRadius: CGFloat = 13
+    static let launcherFieldWidth: CGFloat = 360
+    static let launcherFieldHeight: CGFloat = 28
+    static let launcherFieldCornerRadius: CGFloat = 14
     static let launcherFieldHorizontalPadding: CGFloat = 12
     static let launcherFieldSpacing: CGFloat = 6
     static let launcherFieldFontSize: CGFloat = 12.5
