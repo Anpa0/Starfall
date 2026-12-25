@@ -113,11 +113,49 @@ enum InputExecutor {
         try? await Task.sleep(nanoseconds: 40_000_000)
     }
 
+    /// Finds the frontmost normal window (layer 0) containing a screen point
+    /// and returns its owning process id.
+    private static func windowOwnerPID(at point: CGPoint) -> pid_t? {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+            return nil
+        }
+        let myPID = ProcessInfo.processInfo.processIdentifier
+        for info in list {
+            guard let layer = info[kCGWindowLayer as String] as? Int, layer == 0 else { continue }
+            guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != myPID else { continue }
+            guard let boundsDict = info[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: boundsDict as CFDictionary) else { continue }
+            if rect.contains(point) { return pid }
+        }
+        return nil
+    }
+
     private static func click(at p: CGPoint, count: Int, right: Bool) async {
         let downType: CGEventType = right ? .rightMouseDown : .leftMouseDown
         let upType: CGEventType = right ? .rightMouseUp : .leftMouseUp
         let button: CGMouseButton = right ? .right : .left
 
+        // Preferred: post the click directly into the target app's event stream.
+        // It lands at the location without warping the user's system pointer —
+        // only Starfall's own visible cursor travels.
+        if let pid = windowOwnerPID(at: p) {
+            for i in 1...max(1, count) {
+                if let down = CGEvent(mouseEventSource: source, mouseType: downType, mouseCursorPosition: p, mouseButton: button),
+                   let up = CGEvent(mouseEventSource: source, mouseType: upType, mouseCursorPosition: p, mouseButton: button) {
+                    down.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+                    up.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+                    down.postToPid(pid)
+                    try? await Task.sleep(nanoseconds: 20_000_000)
+                    up.postToPid(pid)
+                    try? await Task.sleep(nanoseconds: 60_000_000)
+                }
+            }
+            return
+        }
+
+        // Fallback (no window under the point): global events; the system
+        // pointer moves to the location.
+        await moveMouse(to: p)
         for i in 1...max(1, count) {
             if let down = CGEvent(mouseEventSource: source, mouseType: downType, mouseCursorPosition: p, mouseButton: button),
                let up = CGEvent(mouseEventSource: source, mouseType: upType, mouseCursorPosition: p, mouseButton: button) {
