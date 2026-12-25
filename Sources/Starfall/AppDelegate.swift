@@ -13,6 +13,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hud?.show()
         setupStatusItem()
         setupLauncher()
+
+        // Debug/testing hook: open the launcher immediately at launch.
+        if CommandLine.arguments.contains("--show-launcher") {
+            showLauncher()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
