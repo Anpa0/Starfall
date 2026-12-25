@@ -55,6 +55,23 @@ or launcher shell canvas (unconfirmed). Screenshot: `reference/shots/window-2681
 
 - Launcher panel with the instructions text field (hotkey-opened state) — needs the launcher opened
   via shortcut / typed state (may consume GPT quota).
-- Orb/blossom artwork state (window #1 content during listening/working).
 - Ink overlay glass cards and drawing colors (needs a running task).
-- Animation timings (need screen recording of the transition).
+
+## Launch sequence from the 10-second screen recording (`reference/shots/launch.mov`, frames in `reference/shots/launch-frames/`)
+
+Recording started 3 s before `open -na Skydive.app`. Timestamps are recording time (Skydive appears at ~4.5 s):
+
+| Time | What is on screen |
+|---|---|
+| 4.5 s | Nothing yet (desktop) |
+| 5.0 s | Launcher text field "Control computer" (dark rounded field) at top center, plus usage notice `Paused · 8% of weekly limit left [Continue]` and faint line `Weekly limit · 8% left` below |
+| 5.5 s | Blossom orb (blue 5-lobed cloud + dark navy drop glyph, ~60 pt) centered at top, pill `Connecting…` with white circular stop dot overlapping the orb's lower edge |
+| 6.5–8.5 s | Same `Connecting…` + orb state (no zoom/transition observed in 0.5 s sampling) |
+
+Observations:
+- The "cloud" look = the **blue blossom orb** with the dark navy teardrop in its centre, sitting above the status pill.
+- Pill with spinner (`Starting voice…`) is the state when launched from the cold copy; pill with stop dot (`Connecting…`) after it.
+- Orb is ~60 pt wide, centered horizontally, top ≈ 24 pt below screen top; pill top ≈ 45 pt below screen top (overlaps orb bottom).
+- The launcher text field `Control computer` is a rounded dark field (~185 pt wide) at top center, slightly higher than the pill; it appears in the launcher-open state.
+- Usage notice style: dark translucent capsule, left status dot/text, blue `Continue` button pill on the right.
+- Rich 0.5 s sampling shows no visible motion of the orb during Connecting; motion (breathing/shimmer) may exist at finer scale.
