@@ -7,10 +7,10 @@ struct StarfallConfig: Codable {
     var openRouterAPIKey: String
     var model: String
 
-    /// Chosen empirically: fastest accurate grounding in the benchmark (1.1 s,
-    /// 3.5/1000 normalized error) and the only model that completed the
-    /// multi-step Calculator task correctly under the enforced loop.
-    static let defaultModel = "google/gemini-3.1-flash-lite"
+    /// Chosen empirically (2026-12-25): 8/8 on the grounding eval and the only
+    /// model that completed the fresh-state multi-step Calculator task cleanly
+    /// in 4 steps (qwen3.8-omni-flash); tencent/hy4.1-flash also passed but is slower.
+    static let defaultModel = "qwen/qwen3.8-omni-flash"
 
     init(openRouterAPIKey: String = "", model: String = StarfallConfig.defaultModel) {
         self.openRouterAPIKey = openRouterAPIKey
