@@ -7,7 +7,10 @@ struct StarfallConfig: Codable {
     var openRouterAPIKey: String
     var model: String
 
-    static let defaultModel = "google/gemma-4-26b-a4b-it"
+    /// Chosen empirically: fastest accurate grounding in the benchmark (1.1 s,
+    /// 3.5/1000 normalized error) and the only model that completed the
+    /// multi-step Calculator task correctly under the enforced loop.
+    static let defaultModel = "google/gemini-3.1-flash-lite"
 
     init(openRouterAPIKey: String = "", model: String = StarfallConfig.defaultModel) {
         self.openRouterAPIKey = openRouterAPIKey

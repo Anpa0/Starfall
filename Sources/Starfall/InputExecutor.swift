@@ -190,6 +190,13 @@ enum InputExecutor {
         "f9": 101, "f10": 109, "f11": 103, "f12": 111
     ]
 
+    /// Symbols that live on the shifted layer of a US-layout key.
+    private static let shiftedSymbols: [String: String] = [
+        "*": "8", "+": "=", "(": "9", ")": "0", ":": ";", "!": "1", "@": "2",
+        "&": "7", "%": "5", "$": "4", "#": "3", "_": "-", "?": "/", "\"": "'",
+        "<": ",", ">": ".", "~": "`", "{": "[", "}": "]", "|": "\\"
+    ]
+
     static func pressKey(combo: String) async throws {
         let parts = combo.lowercased()
             .replacingOccurrences(of: " ", with: "")
@@ -208,7 +215,13 @@ enum InputExecutor {
             }
         }
 
-        guard let code = keyCodes[keyName] else { throw InputError.unknownKey(keyName) }
+        var resolvedName = keyName
+        if keyCodes[keyName] == nil, let base = shiftedSymbols[keyName] {
+            resolvedName = base
+            flags.insert(.maskShift)
+        }
+
+        guard let code = keyCodes[resolvedName] else { throw InputError.unknownKey(keyName) }
 
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else {
