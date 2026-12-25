@@ -106,29 +106,32 @@ final class AgentCursor {
 /// white outline and a soft blue glow.
 struct AgentCursorView: View {
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [Theme.blossomGlow.opacity(0.40), Theme.blossomGlow.opacity(0.0)],
-                        center: .center,
-                        startRadius: 2,
-                        endRadius: 15
+        SkydiveGlyphShape()
+            .fill(Theme.blossomDrop)
+            .overlay(
+                SkydiveGlyphShape()
+                    .stroke(Theme.blossomDropOutline, lineWidth: 1.4)
+            )
+            .frame(width: Theme.cursorGlyphSize.width, height: Theme.cursorGlyphSize.height)
+            // Glow lives in .background so it never inflates the glyph's layout
+            // size (a same-stack 30 pt circle previously made the glyph render ~29 pt).
+            .background(
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [Theme.blossomGlow.opacity(0.40), Theme.blossomGlow.opacity(0.0)],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: 15
+                        )
                     )
-                )
-                .frame(width: 30, height: 30)
-                .blur(radius: 4)
-
-            SkydiveGlyphShape()
-                .fill(Theme.blossomDrop)
-            SkydiveGlyphShape()
-                .stroke(Theme.blossomDropOutline, lineWidth: 1.4)
-        }
-        .frame(width: Theme.cursorGlyphSize.width, height: Theme.cursorGlyphSize.height)
-        .shadow(color: .black.opacity(0.30), radius: 2, x: 0, y: 1)
-        .frame(
-            width: Theme.cursorGlyphSize.width + 20,
-            height: Theme.cursorGlyphSize.height + 20
-        )
+                    .frame(width: 30, height: 30)
+                    .blur(radius: 4)
+            )
+            .shadow(color: .black.opacity(0.30), radius: 2, x: 0, y: 1)
+            .frame(
+                width: Theme.cursorGlyphSize.width + 20,
+                height: Theme.cursorGlyphSize.height + 20
+            )
     }
 }
