@@ -1,0 +1,70 @@
+import AppKit
+import SwiftUI
+
+/// Owns the two top-center HUD windows and drives the launch state sequence.
+@MainActor
+final class HUDController {
+    let model = HUDModel()
+    private var companionPanel: OverlayPanel?
+    private var capsulePanel: OverlayPanel?
+    private var timers: [Timer] = []
+
+    func show() {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        let visible = screen.frame  // full screen frame including menu bar
+
+        let companionFrame = NSRect(
+            x: visible.midX - Theme.companionSize.width / 2,
+            y: visible.maxY - Theme.companionTopInset - Theme.companionSize.height,
+            width: Theme.companionSize.width,
+            height: Theme.companionSize.height
+        )
+        let capsuleFrame = NSRect(
+            x: visible.midX - Theme.capsuleSize.width / 2,
+            y: visible.maxY - Theme.capsuleSize.height,
+            width: Theme.capsuleSize.width,
+            height: Theme.capsuleSize.height
+        )
+
+        let companion = OverlayPanel(frame: companionFrame)
+        companion.contentView = NSHostingView(
+            rootView: CompanionHUDView().environmentObject(model)
+        )
+        companion.orderFrontRegardless()
+
+        let capsule = OverlayPanel(frame: capsuleFrame)
+        capsule.contentView = NSHostingView(
+            rootView: CapsuleHUDView().environmentObject(model)
+        )
+        capsule.orderFrontRegardless()
+
+        companionPanel = companion
+        capsulePanel = capsule
+
+        runLaunchSequence()
+    }
+
+    /// Mirrors Skydive's observed launch sequence:
+    /// "Starting voice…" + spinner -> "Connecting…" + stop dot -> "Listening".
+    private func runLaunchSequence() {
+        let t1 = Timer.scheduledTimer(withTimeInterval: Theme.startingVoiceDuration, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.model.status = "Connecting…"
+                self.model.showsSpinner = false
+                self.model.showsStopDot = true
+            }
+        }
+        timers.append(t1)
+
+        let t2 = Timer.scheduledTimer(withTimeInterval: Theme.startingVoiceDuration + Theme.connectingDuration, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.model.status = "Listening"
+                self.model.showsSpinner = false
+                self.model.showsStopDot = true
+            }
+        }
+        timers.append(t2)
+    }
+}
