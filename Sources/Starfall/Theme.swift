@@ -40,8 +40,10 @@ enum Theme {
 
     // MARK: - Blossom ("cloud") orb
 
-    static let orbSize: CGFloat = 60
-    /// Distance from the top of the companion window to the top of the orb.
+    /// Cloud width on screen — measured from the real Skydive crop (~51 pt).
+    static let orbSize: CGFloat = 50
+    /// Distance from the top of the companion window to the top of the orb
+    /// (keeps the cloud top at ~27 pt below the screen edge, as measured).
     static let orbTopInset: CGFloat = 22
 
     /// Cloud palette sampled from the high-resolution Skydive capture

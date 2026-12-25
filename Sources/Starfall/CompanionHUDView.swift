@@ -74,14 +74,14 @@ struct BlossomView: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Theme.blossomGlow.opacity(0.55), Theme.blossomGlow.opacity(0.0)],
+                        colors: [Theme.blossomGlow.opacity(0.50), Theme.blossomGlow.opacity(0.0)],
                         center: .center,
-                        startRadius: 6,
-                        endRadius: 44
+                        startRadius: 5,
+                        endRadius: Theme.orbSize * 0.72
                     )
                 )
-                .frame(width: 96, height: 96)
-                .blur(radius: 7)
+                .frame(width: Theme.orbSize * 1.55, height: Theme.orbSize * 1.55)
+                .blur(radius: 6)
 
             SkydiveCloudShape()
                 .fill(
@@ -104,15 +104,15 @@ struct BlossomView: View {
                         colors: [Color(hex: 0x3F7BEF).opacity(0.50), Color(hex: 0x3F7BEF).opacity(0.0)],
                         center: .center,
                         startRadius: 2,
-                        endRadius: 26
+                        endRadius: Theme.orbSize * 0.42
                     )
                 )
-                .frame(width: 52, height: 52)
+                .frame(width: Theme.orbSize * 0.85, height: Theme.orbSize * 0.85)
                 .blendMode(.plusLighter)
 
             // White rim, as in the icon and the HUD capture.
             SkydiveCloudShape()
-                .stroke(Color.white.opacity(0.88), lineWidth: 1.1)
+                .stroke(Color.white.opacity(0.88), lineWidth: 1.0)
         }
         .frame(width: Theme.orbSize, height: Theme.orbSize)
     }
