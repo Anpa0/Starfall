@@ -21,13 +21,15 @@ enum Theme {
 
     // MARK: - Status capsule
 
-    /// Visible capsule height (measured ~30 pt).
-    static let pillHeight: CGFloat = 30
+    /// Visible capsule height (measured from Skydive's "Connecting…" pill).
+    static let pillHeight: CGFloat = 24
     /// Distance from the top edge of the capsule window to the top of the visible pill.
-    static let pillTopInset: CGFloat = 45
-    static let pillHorizontalPadding: CGFloat = 14
-    static let pillSpacing: CGFloat = 10
-    static let pillFontSize: CGFloat = 13
+    /// Measured from Skydive's launch frame: the pill sits below the orb and only
+    /// touches its bottom edge, so the blossom and its drop cursor stay visible.
+    static let pillTopInset: CGFloat = 82
+    static let pillHorizontalPadding: CGFloat = 10
+    static let pillSpacing: CGFloat = 8
+    static let pillFontSize: CGFloat = 12
 
     /// Dark charcoal capsule fill (sampled from screenshots).
     static let pillBackground = Color(hex: 0x1C1C1E)
@@ -40,16 +42,30 @@ enum Theme {
 
     static let orbSize: CGFloat = 60
     /// Distance from the top of the companion window to the top of the orb.
-    static let orbTopInset: CGFloat = 19
+    static let orbTopInset: CGFloat = 22
 
     static let blossomLight = Color(hex: 0x7FAEE6)
     static let blossomMid = Color(hex: 0x4F86D0)
     static let blossomDeep = Color(hex: 0x33619F)
     static let blossomDrop = Color(hex: 0x1A2742)
 
+    // MARK: - Agent cursor (Skydive's own pointer, independent of the system pointer)
+
+    /// Size of the visible drop-glyph cursor.
+    static let cursorGlyphSize = CGSize(width: 16, height: 19)
+    /// Glide durations: "fast" is the default (Skydive's Fast action pace).
+    static let cursorGlideFast: Double = 0.30
+    static let cursorGlideStandard: Double = 0.70
+
+    // MARK: - Hover controls on the orb
+
+    static let hoverControlSize: CGFloat = 16
+    static let hoverControlBackground = Color(hex: 0x2A2A2E, opacity: 0.92)
+    static let hoverControlIcon = Color(hex: 0xE5E5EA)
+
     // MARK: - Stop dot
 
-    static let stopDotSize: CGFloat = 14
+    static let stopDotSize: CGFloat = 12
     static let stopDotGlyph = Color(hex: 0x151517)
 
     // MARK: - Launcher panel

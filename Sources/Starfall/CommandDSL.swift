@@ -101,11 +101,11 @@ enum CommandDSL {
 }
 
 enum AgentPrompt {
-    static func userPrompt(task: String, history: [String], width: Int, height: Int) -> String {
+    static func userPrompt(task: String, history: [String]) -> String {
         var lines: [String] = []
         lines.append("Task: \(task)")
         lines.append("")
-        lines.append("Screenshot dimensions: \(width)x\(height) pixels.")
+        lines.append("Coordinates are normalized 0–1000 relative to the screenshot (x right, y down, origin top-left).")
         if !history.isEmpty {
             lines.append("")
             lines.append("Previous steps:")

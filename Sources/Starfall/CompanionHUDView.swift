@@ -1,9 +1,13 @@
 import SwiftUI
 
 /// The 509 x 150 window at top center: hosts the blossom ("cloud") orb.
-/// The status capsule window floats on top of the lower part of this window.
+/// The orb is persistent; hovering reveals an X (top-left) to close it and a
+/// stop button (bottom-right) to stop the current task.
+/// The drop glyph inside the orb is drawn by AgentCursor (home position), not
+/// by BlossomView, so the same glyph can leave the orb and glide across the screen.
 struct CompanionHUDView: View {
     @EnvironmentObject var model: HUDModel
+    @State private var hovering = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -11,16 +15,57 @@ struct CompanionHUDView: View {
             if model.showsOrb {
                 BlossomView()
                     .frame(width: Theme.orbSize, height: Theme.orbSize)
+                    .overlay(alignment: .topLeading) {
+                        if hovering {
+                            closeControl
+                                .offset(x: -10, y: -6)
+                        }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if hovering {
+                            stopControl
+                                .offset(x: 8, y: 8)
+                        }
+                    }
+                    .onHover { inside in
+                        hovering = inside
+                    }
             }
             Spacer(minLength: 0)
         }
         .frame(width: Theme.companionSize.width, height: Theme.companionSize.height, alignment: .top)
-        .allowsHitTesting(false)
+    }
+
+    private var closeControl: some View {
+        Button(action: { model.onClose?() }) {
+            ZStack {
+                Circle()
+                    .fill(Theme.hoverControlBackground)
+                Image(systemName: "xmark")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .foregroundStyle(Theme.hoverControlIcon)
+            }
+            .frame(width: Theme.hoverControlSize, height: Theme.hoverControlSize)
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close Starfall")
+    }
+
+    private var stopControl: some View {
+        Button(action: { model.onStop?() }) {
+            StopDot()
+                .frame(width: Theme.hoverControlSize, height: Theme.hoverControlSize)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Stop task")
     }
 }
 
-/// Placeholder blossom: five soft blue lobes around a lighter centre with a
-/// dark navy drop glyph. Refined against the reference screenshots later.
+/// The blossom cloud: five soft blue lobes around a lighter centre.
+/// (The dark drop glyph is the agent cursor, rendered on top by AgentCursor.)
 struct BlossomView: View {
     private let lobeRadius: CGFloat = 13
     private let lobeDistance: CGFloat = 15
@@ -56,18 +101,13 @@ struct BlossomView: View {
                     )
                 )
                 .frame(width: 36, height: 36)
-
-            DropGlyph()
-                .fill(Theme.blossomDrop)
-                .frame(width: 16, height: 19)
-                .offset(y: 0.5)
         }
         .frame(width: Theme.orbSize, height: Theme.orbSize)
         .shadow(color: Theme.blossomMid.opacity(0.35), radius: 10, x: 0, y: 0)
     }
 }
 
-/// Teardrop (point down) shape used as the dark drop glyph in the orb's centre.
+/// Teardrop (point down) shape used as the dark drop glyph — the agent cursor.
 struct DropGlyph: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()

@@ -7,10 +7,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var launcherPanel: LauncherPanel?
     private var hotKeyManager: HotKeyManager?
     private var escapeMonitor: Any?
+    private var escapeGlobalMonitor: Any?
+    private var lastEscapeTime: TimeInterval = 0
+    private var taskHandle: Task<Void, Never>?
     private let config = StarfallConfig.load()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        hud = HUDController()
+        let controller = HUDController()
+        controller.model.onStop = { [weak self] in
+            self?.stopCurrentTask()
+        }
+        controller.model.onClose = { [weak self] in
+            self?.hud?.setVisible(false)
+        }
+        hud = controller
         hud?.show()
         setupStatusItem()
         setupLauncher()
@@ -29,10 +39,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        taskHandle?.cancel()
         hotKeyManager?.unregister()
         if let escapeMonitor {
             NSEvent.removeMonitor(escapeMonitor)
             self.escapeMonitor = nil
+        }
+        if let escapeGlobalMonitor {
+            NSEvent.removeMonitor(escapeGlobalMonitor)
+            self.escapeGlobalMonitor = nil
         }
     }
 
@@ -69,6 +84,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return true
             }
             return handled ? nil : event
+        }
+
+        // Global monitor: Esc twice within one second stops the running task
+        // (Skydive's safety gesture). Needs Accessibility, which tasks require anyway.
+        escapeGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53 else { return }
+            Task { @MainActor in
+                self?.handleGlobalEscape()
+            }
+        }
+    }
+
+    private func handleGlobalEscape() {
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - lastEscapeTime < 1.0 {
+            lastEscapeTime = 0
+            if taskHandle != nil {
+                stopCurrentTask()
+            }
+        } else {
+            lastEscapeTime = now
         }
     }
 
@@ -107,12 +143,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Request pipeline
 
+    private func stopCurrentTask() {
+        guard taskHandle != nil else { return }
+        taskHandle?.cancel()
+        taskHandle = nil
+        hud?.showReply("Stopped")
+        print("Starfall: task stopped by user")
+        Task { @MainActor in
+            await AgentCursor.shared.goHome()
+        }
+    }
+
     private func launcherSubmitted(_ text: String) {
         launcherPanel?.orderOut(nil)
         // Show the HUD immediately; its own windows are excluded from the screenshot.
         hud?.showWorking()
-        Task { @MainActor in
+        taskHandle?.cancel()
+        taskHandle = Task { @MainActor in
+            await AgentCursor.shared.goHome(animated: false)
             await runAgentLoop(task: text)
+            taskHandle = nil
         }
     }
 
@@ -124,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The agent loop: screenshot -> model reply (commands) -> execute -> repeat
-    /// until the model replies `done` (or the step budget runs out).
+    /// until the model replies `done` (or the step budget runs out, or the user stops it).
     private func runAgentLoop(task: String) async {
         let client = OpenRouterClient(apiKey: config.openRouterAPIKey, model: config.model)
         var history: [String] = []
@@ -136,17 +186,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print("Starfall task: \(task)")
 
         for step in 1...Self.maxSteps {
+            if Task.isCancelled { return }
             do {
                 let shot = try await ScreenCapture.captureMainDisplay()
                 print("Starfall step \(step): screenshot \(shot.width)x\(shot.height) \(shot.jpeg.count) bytes")
 
-                let prompt = AgentPrompt.userPrompt(
-                    task: task, history: history, width: shot.width, height: shot.height
-                )
+                let prompt = AgentPrompt.userPrompt(task: task, history: history)
                 let reply = try await client.reply(prompt: prompt, imageJPEG: shot.jpeg)
                 let trimmedReply = reply.trimmingCharacters(in: .whitespacesAndNewlines)
                 print("Starfall step \(step) reply:\n\(trimmedReply)")
 
+                if Task.isCancelled { return }
                 let commands = CommandDSL.parse(trimmedReply)
                 history.append("Step \(step): you replied:\n\(trimmedReply)")
 
@@ -154,18 +204,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     // No parsable commands — show the model's words and stop.
                     hud?.showReply(short(trimmedReply))
                     print("Starfall: no commands parsed; stopping")
+                    await AgentCursor.shared.goHome()
                     return
                 }
 
                 var doneText: String?
                 for command in commands {
+                    if Task.isCancelled { return }
                     if case .done(let text) = command {
                         doneText = text
                         break
                     }
                     hud?.showStatus(command.statusLabel, spinner: false)
                     do {
-                        try await InputExecutor.execute(command, imageWidth: shot.width, imageHeight: shot.height)
+                        try await InputExecutor.execute(command)
                     } catch {
                         print("Starfall command failed (\(command)): \(error.localizedDescription)")
                         if case InputError.accessibilityPermissionRequired = error {
@@ -176,7 +228,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     try? await Task.sleep(nanoseconds: Self.stepPauseNanos)
                 }
 
+                if Task.isCancelled { return }
                 if let doneText {
+                    await AgentCursor.shared.goHome()
                     hud?.showReply(short(doneText))
                     print("Starfall done: \(doneText)")
                     return
@@ -188,6 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        await AgentCursor.shared.goHome()
         hud?.showReply("Stopped after \(Self.maxSteps) steps")
         print("Starfall: step budget exhausted")
     }

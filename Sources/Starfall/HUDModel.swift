@@ -6,4 +6,8 @@ final class HUDModel: ObservableObject {
     @Published var showsSpinner: Bool = true
     @Published var showsStopDot: Bool = true
     @Published var showsOrb: Bool = true
+
+    /// Hover controls on the orb.
+    var onStop: (() -> Void)?
+    var onClose: (() -> Void)?
 }

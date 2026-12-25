@@ -30,7 +30,7 @@ struct OpenRouterClient {
     screen and control the mouse and keyboard by replying ONLY with short command lines, \
     one per line.
 
-    Commands (arguments in screenshot pixel coordinates, origin top-left):
+    Commands (X Y are normalized coordinates from 0 to 1000: X=0 left edge, X=1000 right edge, Y=0 top edge, Y=1000 bottom edge; 500 500 is the centre of the screen):
     click X Y
     double_click X Y
     right_click X Y
@@ -43,7 +43,7 @@ struct OpenRouterClient {
     done TEXT              (always finish with this — one short sentence describing the result)
 
     Rules:
-    - Read the screenshot carefully and find the exact pixel position of the target.
+    - Read the screenshot carefully and estimate the target's normalized position precisely.
     - Reply with commands only — no explanations, no markdown, no bullet points.
     - Issue at most two commands per reply, then stop. The screen is captured again after every turn; verify the result in the next screenshot before continuing.
     - Only reply "done TEXT" when the screenshot already shows the task is complete — never in the same reply as other commands.

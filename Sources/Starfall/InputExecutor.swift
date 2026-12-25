@@ -21,8 +21,10 @@ enum InputError: Error, LocalizedError {
 }
 
 /// Executes Starfall commands through CoreGraphics events (CGEvent).
-/// Model coordinates are pixels in the screenshot image; they are converted to
-/// points on the main display's global coordinate space.
+/// Model coordinates are normalized 0–1000 across the main display (origin
+/// top-left), matching the grounding convention of modern vision models; they
+/// are converted to points on the main display's global coordinate space.
+/// Before acting at a location the visible agent cursor glides there.
 @MainActor
 enum InputExecutor {
     private static let source = CGEventSource(stateID: .hidSystemState)
@@ -40,38 +42,40 @@ enum InputExecutor {
 
     // MARK: - Execution
 
-    static func execute(_ command: StarfallCommand, imageWidth: Int, imageHeight: Int) async throws {
+    static func execute(_ command: StarfallCommand) async throws {
         guard isTrusted(prompt: false) else {
             throw InputError.accessibilityPermissionRequired
         }
 
         switch command {
         case .click(let x, let y):
-            let p = point(x: x, y: y, imageWidth: imageWidth, imageHeight: imageHeight)
-            await moveMouse(to: p)
+            let p = point(x: x, y: y)
+            await AgentCursor.shared.glide(to: p)
             await click(at: p, count: 1, right: false)
 
         case .doubleClick(let x, let y):
-            let p = point(x: x, y: y, imageWidth: imageWidth, imageHeight: imageHeight)
-            await moveMouse(to: p)
+            let p = point(x: x, y: y)
+            await AgentCursor.shared.glide(to: p)
             await click(at: p, count: 2, right: false)
 
         case .rightClick(let x, let y):
-            let p = point(x: x, y: y, imageWidth: imageWidth, imageHeight: imageHeight)
-            await moveMouse(to: p)
+            let p = point(x: x, y: y)
+            await AgentCursor.shared.glide(to: p)
             await click(at: p, count: 1, right: true)
 
         case .move(let x, let y):
-            await moveMouse(to: point(x: x, y: y, imageWidth: imageWidth, imageHeight: imageHeight))
+            await AgentCursor.shared.glide(to: point(x: x, y: y))
 
         case .drag(let x1, let y1, let x2, let y2):
-            let start = point(x: x1, y: y1, imageWidth: imageWidth, imageHeight: imageHeight)
-            let end = point(x: x2, y: y2, imageWidth: imageWidth, imageHeight: imageHeight)
+            let start = point(x: x1, y: y1)
+            let end = point(x: x2, y: y2)
+            await AgentCursor.shared.glide(to: start)
             await drag(from: start, to: end)
+            AgentCursor.shared.jump(to: end)
 
         case .scroll(let x, let y, let dy):
             if let x, let y {
-                await moveMouse(to: point(x: x, y: y, imageWidth: imageWidth, imageHeight: imageHeight))
+                await AgentCursor.shared.glide(to: point(x: x, y: y))
             }
             scrollBy(dy)
 
@@ -91,12 +95,13 @@ enum InputExecutor {
 
     // MARK: - Coordinates
 
-    /// Screenshot pixel -> global CGEvent point (origin top-left of main display).
-    static func point(x: Double, y: Double, imageWidth: Int, imageHeight: Int) -> CGPoint {
+    /// Normalized (0–1000) coordinates -> global CGEvent point (origin top-left
+    /// of the main display, in points).
+    static func point(x: Double, y: Double) -> CGPoint {
         let screen = NSScreen.main ?? NSScreen.screens[0]
         let frame = screen.frame
-        let px = frame.minX + frame.width * CGFloat(x) / CGFloat(max(imageWidth, 1))
-        let py = frame.minY + frame.height * CGFloat(y) / CGFloat(max(imageHeight, 1))
+        let px = frame.minX + frame.width * CGFloat(x) / 1000.0
+        let py = frame.minY + frame.height * CGFloat(y) / 1000.0
         return CGPoint(x: px, y: py)
     }
 
@@ -149,8 +154,7 @@ enum InputExecutor {
 
     private static func scrollBy(_ dy: Double) {
         // CGEvent wheel1 positive scrolls content down; our DSL says positive DY = down.
-        let remaining = dy
-        if let e = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 1, wheel1: Int32(-remaining), wheel2: 0, wheel3: 0) {
+        if let e = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 1, wheel1: Int32(-dy), wheel2: 0, wheel3: 0) {
             e.post(tap: .cghidEventTap)
         }
     }
