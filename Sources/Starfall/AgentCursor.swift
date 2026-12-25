@@ -101,20 +101,33 @@ final class AgentCursor {
     }
 }
 
-/// The drop glyph itself, with a light halo so it stays visible on dark screens.
+/// The drop glyph itself: dark navy teardrop with a white outline and a soft
+/// blue glow, matching the glyph in the high-resolution Skydive capture.
 struct AgentCursorView: View {
     var body: some View {
-        DropGlyph()
-            .fill(Theme.blossomDrop)
-            .overlay(
-                DropGlyph()
-                    .stroke(Color.white.opacity(0.85), lineWidth: 1.1)
-            )
-            .frame(width: Theme.cursorGlyphSize.width, height: Theme.cursorGlyphSize.height)
-            .shadow(color: .black.opacity(0.35), radius: 2.5, x: 0, y: 1)
-            .frame(
-                width: Theme.cursorGlyphSize.width + 12,
-                height: Theme.cursorGlyphSize.height + 12
-            )
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Theme.blossomGlow.opacity(0.45), Theme.blossomGlow.opacity(0.0)],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: 22
+                    )
+                )
+                .frame(width: 48, height: 48)
+                .blur(radius: 5)
+
+            DropGlyph()
+                .fill(Theme.blossomDrop)
+            DropGlyph()
+                .stroke(Theme.blossomDropOutline, lineWidth: 1.4)
+        }
+        .frame(width: Theme.cursorGlyphSize.width, height: Theme.cursorGlyphSize.height)
+        .shadow(color: .black.opacity(0.30), radius: 2, x: 0, y: 1)
+        .frame(
+            width: Theme.cursorGlyphSize.width + 12,
+            height: Theme.cursorGlyphSize.height + 12
+        )
     }
 }

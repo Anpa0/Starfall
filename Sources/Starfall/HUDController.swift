@@ -62,8 +62,9 @@ final class HUDController {
     /// The launcher field and the orb+capsule are alternate states in Skydive:
     /// the HUD is hidden while the launcher is open.
     func setVisible(_ visible: Bool) {
-        guard hasShown, visible != self.visible else { return }
+        guard hasShown else { return }
         self.visible = visible
+        companionPanel?.ignoresMouseEvents = false
         if visible {
             companionPanel?.orderFrontRegardless()
             capsulePanel?.orderFrontRegardless()
@@ -72,6 +73,23 @@ final class HUDController {
             companionPanel?.orderOut(nil)
             capsulePanel?.orderOut(nil)
             AgentCursor.shared.hide()
+        }
+    }
+
+    /// While the launcher field is open, Skydive shows the orb behind the glass
+    /// field (the cloud peeks above the bar and its glow shows through the glass)
+    /// with the drop cursor centred on the field — the status pill is hidden.
+    func setLauncherMode(_ on: Bool) {
+        guard hasShown else { return }
+        if on {
+            cancelTimers()
+            visible = true
+            companionPanel?.ignoresMouseEvents = true
+            companionPanel?.orderFrontRegardless()
+            capsulePanel?.orderOut(nil)
+            AgentCursor.shared.show(at: AgentCursor.shared.home)
+        } else {
+            setVisible(true)
         }
     }
 

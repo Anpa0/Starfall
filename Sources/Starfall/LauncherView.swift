@@ -73,8 +73,12 @@ struct LauncherView: View {
         .padding(.horizontal, Theme.launcherFieldHorizontalPadding)
         .frame(width: Theme.launcherFieldWidth, height: Theme.launcherFieldHeight)
         .background(
-            RoundedRectangle(cornerRadius: Theme.launcherFieldCornerRadius, style: .continuous)
-                .fill(Theme.launcherBackground)
+            ZStack {
+                RoundedRectangle(cornerRadius: Theme.launcherFieldCornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: Theme.launcherFieldCornerRadius, style: .continuous)
+                    .fill(Theme.launcherBackground)
+            }
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.launcherFieldCornerRadius, style: .continuous)

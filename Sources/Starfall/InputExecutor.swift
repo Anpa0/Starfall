@@ -114,8 +114,8 @@ enum InputExecutor {
     }
 
     /// Finds the frontmost normal window (layer 0) containing a screen point
-    /// and returns its owning process id.
-    private static func windowOwnerPID(at point: CGPoint) -> pid_t? {
+    /// and returns its owning process id and window number.
+    private static func windowTarget(at point: CGPoint) -> (pid: pid_t, windowNumber: Int)? {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
             return nil
         }
@@ -125,7 +125,10 @@ enum InputExecutor {
             guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != myPID else { continue }
             guard let boundsDict = info[kCGWindowBounds as String] as? [String: Any],
                   let rect = CGRect(dictionaryRepresentation: boundsDict as CFDictionary) else { continue }
-            if rect.contains(point) { return pid }
+            if rect.contains(point) {
+                let number = (info[kCGWindowNumber as String] as? Int) ?? 0
+                return (pid, number)
+            }
         }
         return nil
     }
@@ -137,16 +140,20 @@ enum InputExecutor {
 
         // Preferred: post the click directly into the target app's event stream.
         // It lands at the location without warping the user's system pointer —
-        // only Starfall's own visible cursor travels.
-        if let pid = windowOwnerPID(at: p) {
+        // only Starfall's own visible cursor travels. The window-number fields
+        // tell AppKit which window the event belongs to.
+        if let target = windowTarget(at: p) {
             for i in 1...max(1, count) {
                 if let down = CGEvent(mouseEventSource: source, mouseType: downType, mouseCursorPosition: p, mouseButton: button),
                    let up = CGEvent(mouseEventSource: source, mouseType: upType, mouseCursorPosition: p, mouseButton: button) {
-                    down.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-                    up.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-                    down.postToPid(pid)
+                    for event in [down, up] {
+                        event.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+                        event.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(target.windowNumber))
+                        event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(target.windowNumber))
+                    }
+                    down.postToPid(target.pid)
                     try? await Task.sleep(nanoseconds: 20_000_000)
-                    up.postToPid(pid)
+                    up.postToPid(target.pid)
                     try? await Task.sleep(nanoseconds: 60_000_000)
                 }
             }

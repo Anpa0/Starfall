@@ -129,16 +129,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             height: size.height
         )
         launcherPanel.setFrame(frame, display: true)
+        // Orb stays visible behind the glass field; the launcher is ordered on
+        // top of it (the drop cursor sits on a higher window level).
+        hud?.setLauncherMode(true)
         // The .nonactivatingPanel style lets the panel become key without
         // activating Starfall, so the current app stays active and focused.
         launcherPanel.makeKeyAndOrderFront(nil)
         launcherPanel.model.openCount += 1
-        hud?.setVisible(false)
     }
 
     private func hideLauncher() {
         launcherPanel?.orderOut(nil)
-        hud?.setVisible(true)
+        hud?.setLauncherMode(false)
     }
 
     // MARK: - Request pipeline

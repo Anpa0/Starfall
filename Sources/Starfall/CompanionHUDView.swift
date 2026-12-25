@@ -64,46 +64,76 @@ struct CompanionHUDView: View {
     }
 }
 
-/// The blossom cloud: five soft blue lobes around a lighter centre.
-/// (The dark drop glyph is the agent cursor, rendered on top by AgentCursor.)
+/// The blossom cloud, matched to the high-resolution Skydive capture:
+/// three puffy periwinkle-blue lobes (centre-top, left, right) over a wide
+/// base, with a soft blue halo. The dark drop glyph is the agent cursor,
+/// rendered on top by AgentCursor.
 struct BlossomView: View {
-    private let lobeRadius: CGFloat = 13
-    private let lobeDistance: CGFloat = 15
-
     var body: some View {
         ZStack {
-            ForEach(0..<5, id: \.self) { i in
-                let angle = Double(i) * (360.0 / 5.0) - 90.0
-                let rad = angle * .pi / 180.0
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Theme.blossomLight, Theme.blossomMid],
-                            center: .topLeading,
-                            startRadius: 2,
-                            endRadius: 30
-                        )
-                    )
-                    .frame(width: lobeRadius * 2, height: lobeRadius * 2)
-                    .offset(
-                        x: CGFloat(cos(rad)) * lobeDistance,
-                        y: CGFloat(sin(rad)) * lobeDistance
-                    )
-            }
-
+            // Hazy blue halo bleeding outward (as in the capture).
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Theme.blossomLight, Theme.blossomMid, Theme.blossomDeep],
+                        colors: [Theme.blossomGlow.opacity(0.55), Theme.blossomGlow.opacity(0.0)],
                         center: .center,
-                        startRadius: 4,
-                        endRadius: 24
+                        startRadius: 6,
+                        endRadius: 44
                     )
                 )
-                .frame(width: 36, height: 36)
+                .frame(width: 96, height: 96)
+                .blur(radius: 7)
+
+            CloudShape()
+                .fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Theme.blossomLight, location: 0.0),
+                            .init(color: Theme.blossomMid, location: 0.38),
+                            .init(color: Color(hex: 0x6389D6), location: 0.74),
+                            .init(color: Theme.blossomDeep, location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+
+            // Soft sheen on the upper lobes.
+            CloudShape()
+                .fill(
+                    RadialGradient(
+                        colors: [Color.white.opacity(0.28), Color.white.opacity(0.0)],
+                        center: UnitPoint(x: 0.40, y: 0.26),
+                        startRadius: 0,
+                        endRadius: 26
+                    )
+                )
+                .blendMode(.screen)
         }
         .frame(width: Theme.orbSize, height: Theme.orbSize)
-        .shadow(color: Theme.blossomMid.opacity(0.35), radius: 10, x: 0, y: 0)
+    }
+}
+
+/// Cloud silhouette inside a 60 x 60 design box: centre-top lobe, left and
+/// right lobes, and a wide rounded base, all filled as one union.
+struct CloudShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.width / 60
+        let sy = rect.height / 60
+        func ellipse(_ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> CGRect {
+            CGRect(
+                x: rect.minX + (cx - rx) * sx,
+                y: rect.minY + (cy - ry) * sy,
+                width: rx * 2 * sx,
+                height: ry * 2 * sy
+            )
+        }
+        var p = Path()
+        p.addEllipse(in: ellipse(30, 20, 12.5, 12.5))    // centre-top lobe
+        p.addEllipse(in: ellipse(15.5, 30, 10.5, 10.5))  // left lobe
+        p.addEllipse(in: ellipse(44.5, 30, 10.5, 10.5))  // right lobe
+        p.addEllipse(in: ellipse(30, 35, 18, 12))        // lower base
+        return p
     }
 }
 

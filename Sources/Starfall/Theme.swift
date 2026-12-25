@@ -44,10 +44,16 @@ enum Theme {
     /// Distance from the top of the companion window to the top of the orb.
     static let orbTopInset: CGFloat = 22
 
-    static let blossomLight = Color(hex: 0x7FAEE6)
-    static let blossomMid = Color(hex: 0x4F86D0)
-    static let blossomDeep = Color(hex: 0x33619F)
-    static let blossomDrop = Color(hex: 0x1A2742)
+    /// Cloud palette sampled from the high-resolution Skydive capture
+    /// (reference/shots/skydive-orb/orb-crop-4x.png): soft periwinkle blue,
+    /// light top fading to a deeper blue base, with a hazy blue halo.
+    static let blossomLight = Color(hex: 0x9DBBF0)
+    static let blossomMid = Color(hex: 0x7B9FE4)
+    static let blossomDeep = Color(hex: 0x4C73C2)
+    static let blossomGlow = Color(hex: 0x6F94DD)
+    /// Dark navy teardrop glyph with a white outline.
+    static let blossomDrop = Color(hex: 0x0F1D3A)
+    static let blossomDropOutline = Color.white.opacity(0.95)
 
     // MARK: - Agent cursor (Skydive's own pointer, independent of the system pointer)
 
@@ -87,8 +93,9 @@ enum Theme {
     static let launcherCaptionFontSize: CGFloat = 11
     static let launcherCaptionTopSpacing: CGFloat = 7
 
-    static let launcherBackground = Color(hex: 0x1B1B1E, opacity: 0.96)
-    static let launcherRim = Color.white.opacity(0.10)
+    /// Translucent dark glass bar (Skydive's launcher field lets the cloud glow bleed through).
+    static let launcherBackground = Color(hex: 0x1B1B1E, opacity: 0.45)
+    static let launcherRim = Color.white.opacity(0.16)
     static let launcherRimWidth: CGFloat = 0.5
     static let launcherText = Color(hex: 0xF2F2F5)
     static let launcherPlaceholder = Color(hex: 0x8A8A90)
