@@ -101,8 +101,9 @@ final class AgentCursor {
     }
 }
 
-/// The drop glyph itself: dark navy teardrop with a white outline and a soft
-/// blue glow, matching the glyph in the high-resolution Skydive capture.
+/// The cursor glyph itself — Skydive's own mark path (the rounded dark pod /
+/// pointer, from SkydiveMark.svg and LauncherCursor.png): dark navy fill with a
+/// white outline and a soft blue glow.
 struct AgentCursorView: View {
     var body: some View {
         ZStack {
@@ -118,9 +119,9 @@ struct AgentCursorView: View {
                 .frame(width: 48, height: 48)
                 .blur(radius: 5)
 
-            DropGlyph()
+            SkydiveGlyphShape()
                 .fill(Theme.blossomDrop)
-            DropGlyph()
+            SkydiveGlyphShape()
                 .stroke(Theme.blossomDropOutline, lineWidth: 1.4)
         }
         .frame(width: Theme.cursorGlyphSize.width, height: Theme.cursorGlyphSize.height)
