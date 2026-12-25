@@ -197,8 +197,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 print("Starfall step \(step) reply:\n\(trimmedReply)")
 
                 if Task.isCancelled { return }
-                let commands = CommandDSL.parse(trimmedReply)
+                let parsed = CommandDSL.parse(trimmedReply)
                 history.append("Step \(step): you replied:\n\(trimmedReply)")
+
+                // Enforce the loop contract in code rather than trusting the model's prompt adherence:
+                //  - at most two action commands per turn, then a fresh screenshot is taken;
+                //  - `done` is only accepted when it is the sole command in the reply, so the
+                //    model must actually see the result of its last action before finishing.
+                let actionCommands = parsed.filter { command in
+                    if case .done = command { return false }
+                    return true
+                }
+                let doneCommand = parsed.first { command in
+                    if case .done = command { return true }
+                    return false
+                }
+
+                var commands: [StarfallCommand]
+                if actionCommands.isEmpty {
+                    if let doneCommand {
+                        commands = [doneCommand]
+                    } else {
+                        commands = []
+                    }
+                } else {
+                    commands = Array(actionCommands.prefix(2))
+                    if doneCommand != nil {
+                        print("Starfall: ignoring done in the same reply as actions; verifying next turn")
+                    }
+                }
 
                 if commands.isEmpty {
                     // No parsable commands — show the model's words and stop.
