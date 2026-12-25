@@ -71,17 +71,19 @@ struct BlossomView: View {
     var body: some View {
         ZStack {
             // Hazy blue halo bleeding outward (as in the real Skydive orb).
+            // Same frame as the orb so it never enlarges the ZStack (and the
+            // cloud shape) beyond orbSize; the blur bleeds outward on its own.
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Theme.blossomGlow.opacity(0.50), Theme.blossomGlow.opacity(0.0)],
+                        colors: [Theme.blossomGlow.opacity(0.55), Theme.blossomGlow.opacity(0.0)],
                         center: .center,
-                        startRadius: 5,
-                        endRadius: Theme.orbSize * 0.72
+                        startRadius: 4,
+                        endRadius: Theme.orbSize * 0.5
                     )
                 )
-                .frame(width: Theme.orbSize * 1.55, height: Theme.orbSize * 1.55)
-                .blur(radius: 6)
+                .frame(width: Theme.orbSize, height: Theme.orbSize)
+                .blur(radius: 7)
 
             SkydiveCloudShape()
                 .fill(
