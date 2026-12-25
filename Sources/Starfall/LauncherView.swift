@@ -1,9 +1,19 @@
 import SwiftUI
 
+/// Shared state for the launcher UI.
+final class LauncherModel: ObservableObject {
+    @Published var text: String = ""
+    /// Incremented each time the panel is shown so the text field re-focuses.
+    @Published var openCount: Int = 0
+}
+
 /// Top-center "Control computer" field shown by the global hotkey.
 struct LauncherView: View {
-    @State private var query: String = ""
+    @ObservedObject var model: LauncherModel
+    let onSubmit: (String) -> Void
     var onMic: () -> Void = {}
+
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,23 +33,29 @@ struct LauncherView: View {
             height: Theme.launcherPanelSize.height,
             alignment: .top
         )
+        .onAppear { focused = true }
+        .onChange(of: model.openCount) { _, _ in
+            focused = true
+        }
     }
 
     private var field: some View {
         HStack(spacing: Theme.launcherFieldSpacing) {
             ZStack(alignment: .leading) {
-                if query.isEmpty {
+                if model.text.isEmpty {
                     Text("Control computer")
                         .font(.system(size: Theme.launcherFieldFontSize, weight: .regular))
                         .foregroundStyle(Theme.launcherPlaceholder)
                         .allowsHitTesting(false)
                 }
 
-                TextField("", text: $query)
+                TextField("", text: $model.text)
                     .textFieldStyle(.plain)
                     .font(.system(size: Theme.launcherFieldFontSize, weight: .regular))
                     .foregroundStyle(Theme.launcherText)
                     .tint(Theme.launcherText)
+                    .focused($focused)
+                    .onSubmit { submit() }
                     .accessibilityLabel("Control computer")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -70,5 +86,13 @@ struct LauncherView: View {
             x: Theme.launcherShadowX,
             y: Theme.launcherShadowY
         )
+    }
+
+    private func submit() {
+        let query = model.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        model.text = ""
+        focused = false
+        onSubmit(query)
     }
 }

@@ -8,6 +8,7 @@ final class HUDController {
     private var companionPanel: OverlayPanel?
     private var capsulePanel: OverlayPanel?
     private var timers: [Timer] = []
+    private var hasShown = false
 
     func show() {
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
@@ -40,6 +41,7 @@ final class HUDController {
 
         companionPanel = companion
         capsulePanel = capsule
+        hasShown = true
 
         runLaunchSequence()
     }
@@ -54,6 +56,26 @@ final class HUDController {
             companionPanel?.orderOut(nil)
             capsulePanel?.orderOut(nil)
         }
+    }
+
+    /// Task submitted: spinner + "Working…" while the model thinks.
+    func showWorking() {
+        guard hasShown else { return }
+        cancelTimers()
+        model.status = "Working…"
+        model.showsSpinner = true
+        model.showsStopDot = false
+        setVisible(true)
+    }
+
+    /// A short reply from the model (or an error) shown in the capsule.
+    func showReply(_ text: String) {
+        guard hasShown else { return }
+        cancelTimers()
+        model.status = text
+        model.showsSpinner = false
+        model.showsStopDot = false
+        setVisible(true)
     }
 
     private func cancelTimers() {

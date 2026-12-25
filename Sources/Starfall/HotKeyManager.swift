@@ -1,7 +1,8 @@
 import Carbon.HIToolbox
 
 /// Registers a single system-wide hotkey via Carbon and invokes `onHotKey`
-/// on the main thread when it is pressed. Default: Control+Space.
+/// on the main thread when it is pressed. Default: Control+Shift+Space
+/// (same default shortcut Skydive uses).
 final class HotKeyManager {
     /// Called on the main thread each time the registered hotkey is pressed.
     var onHotKey: (@MainActor () -> Void)?
@@ -18,7 +19,7 @@ final class HotKeyManager {
 
     init(
         keyCode: UInt32 = UInt32(kVK_Space), // 49 (Space)
-        modifiers: UInt32 = UInt32(controlKey), // Control+Space
+        modifiers: UInt32 = UInt32(controlKey | shiftKey), // Control+Shift+Space
         onHotKey: (@MainActor () -> Void)? = nil
     ) {
         self.keyCode = keyCode

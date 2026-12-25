@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var launcherPanel: LauncherPanel?
     private var hotKeyManager: HotKeyManager?
     private var escapeMonitor: Any?
+    private let config = StarfallConfig.load()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         hud = HUDController()
@@ -14,9 +15,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         setupLauncher()
 
-        // Debug/testing hook: open the launcher immediately at launch.
-        if CommandLine.arguments.contains("--show-launcher") {
+        // Debug/testing hooks.
+        let args = CommandLine.arguments
+        if args.contains("--show-launcher") {
             showLauncher()
+        }
+        if let i = args.firstIndex(of: "--ask"), i + 1 < args.count {
+            let question = args[i + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.launcherSubmitted(question)
+            }
         }
     }
 
@@ -44,7 +52,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Launcher
 
     private func setupLauncher() {
-        launcherPanel = LauncherPanel()
+        launcherPanel = LauncherPanel(onSubmit: { [weak self] text in
+            self?.launcherSubmitted(text)
+        })
 
         hotKeyManager = HotKeyManager(onHotKey: { [weak self] in
             self?.toggleLauncher()
@@ -86,11 +96,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The .nonactivatingPanel style lets the panel become key without
         // activating Starfall, so the current app stays active and focused.
         launcherPanel.makeKeyAndOrderFront(nil)
+        launcherPanel.model.openCount += 1
         hud?.setVisible(false)
     }
 
     private func hideLauncher() {
         launcherPanel?.orderOut(nil)
         hud?.setVisible(true)
+    }
+
+    // MARK: - Request pipeline
+
+    private func launcherSubmitted(_ text: String) {
+        launcherPanel?.orderOut(nil)
+        // Hide the HUD so it is not part of the screenshot.
+        hud?.setVisible(false)
+        Task { @MainActor in
+            await runRequest(text)
+        }
+    }
+
+    private func runRequest(_ text: String) async {
+        do {
+            let image = try await ScreenCapture.captureMainDisplayJPEG()
+            hud?.showWorking()
+            let client = OpenRouterClient(apiKey: config.openRouterAPIKey, model: config.model)
+            let reply = try await client.reply(prompt: text, imageJPEG: image)
+            let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+            let short = trimmed.count > 110 ? String(trimmed.prefix(110)) + "…" : trimmed
+            hud?.showReply(short)
+            print("Starfall reply: \(trimmed)")
+        } catch {
+            hud?.showReply("Error: \(error.localizedDescription)")
+            print("Starfall error: \(error.localizedDescription)")
+        }
     }
 }

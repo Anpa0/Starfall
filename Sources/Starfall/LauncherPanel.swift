@@ -8,7 +8,9 @@ final class LauncherPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    init(frame: NSRect = NSRect(origin: .zero, size: Theme.launcherPanelSize)) {
+    let model = LauncherModel()
+
+    init(onSubmit: @escaping (String) -> Void, frame: NSRect = NSRect(origin: .zero, size: Theme.launcherPanelSize)) {
         super.init(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -26,7 +28,8 @@ final class LauncherPanel: NSPanel {
         ignoresMouseEvents = false
         isReleasedWhenClosed = false
         contentView = NSHostingView(
-            rootView: LauncherView().environment(\.colorScheme, .dark)
+            rootView: LauncherView(model: model, onSubmit: onSubmit)
+                .environment(\.colorScheme, .dark)
         )
     }
 }
