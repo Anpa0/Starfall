@@ -34,9 +34,9 @@ enum SkydiveMark {
         let scale = min(target.width / source.width, target.height / source.height)
         let dx = target.midX - source.midX * scale
         let dy = target.midY - source.midY * scale
-        var t = CGAffineTransform(translationX: dx, y: dy)
-        t = t.scaledBy(x: scale, y: scale)
-        // Scaled then translated: p' = p * scale + (dx, dy)
+        // CoreGraphics applies concatenated transforms left to right for row
+        // vectors: scale first, then translate -> p' = p * scale + (dx, dy).
+        let t = CGAffineTransform(scaleX: scale, y: scale).translatedBy(x: dx, y: dy)
         return path.applying(t)
     }
 }
